@@ -6,6 +6,8 @@
 
 当前公开版本：**v0.0.1**。需要 DSH `^0.3.0-rc.5` 与支持 `createDocByParent` 的思源笔记（已在思源 3.9.1 验证）。
 
+npm：[`@calye0414/dsh-siyuan-card-notes`](https://www.npmjs.com/package/@calye0414/dsh-siyuan-card-notes) · GitHub：[caLye0414/dsh-siyuan-card-notes](https://github.com/caLye0414/dsh-siyuan-card-notes)
+
 ## 功能
 
 - **默认存放区域**：在 DSH 的 **插件 → 思源卡片笔记 → 卡片存放设置** 中设置一次父文档，之后聊天里可以直接说“把这段记成卡片”。
@@ -28,6 +30,7 @@
 | --- | --- |
 | 版本 | `0.0.1` |
 | 发布标签 | `v0.0.1` |
+| npm 包 | `@calye0414/dsh-siyuan-card-notes@0.0.1` |
 | 安装包 | `dsh-siyuan-card-notes-v0.0.1.zip` |
 | DSH 兼容范围 | `^0.3.0-rc.5` |
 | 已验证环境 | DSH 0.3.0-rc.5（Desktop）、思源 3.9.1 |
@@ -36,6 +39,14 @@
 ## 安装
 
 DSH 插件是一个 bundle 目录，不是 `.app` 应用。安装包只包含运行文件与文档，不包含测试、脚本、本地配置或依赖缓存。
+
+### 从 npm 安装
+
+```bash
+dsh plugin --profile <profile> add @calye0414/dsh-siyuan-card-notes@0.0.1
+```
+
+也可以在 DSH 的 **插件 → 添加插件** 中输入包名 `@calye0414/dsh-siyuan-card-notes@0.0.1`。npm 包与 `v0.0.1` GitHub Release 使用同一份运行文件。
 
 ### 从 GitHub Release 安装
 

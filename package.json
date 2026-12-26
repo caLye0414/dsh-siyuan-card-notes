@@ -2,10 +2,20 @@
   "name": "@calye0414/dsh-siyuan-card-notes",
   "version": "0.0.1",
   "description": "Turn knowledge from chat into SiYuan child-document cards. Set a default storage area on the plugin page, or name a destination document in chat.",
-  "private": true,
   "type": "module",
   "license": "MIT",
   "author": "caLye0414",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "siyuan",
+    "notes",
+    "cards"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "homepage": "https://github.com/caLye0414/dsh-siyuan-card-notes#readme",
   "bugs": {
     "url": "https://github.com/caLye0414/dsh-siyuan-card-notes/issues"
@@ -40,6 +50,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "validate": "node scripts/validate.mjs",
+    "prepublishOnly": "node scripts/validate.mjs",
     "build:release": "node scripts/build-release.mjs"
   },
   "dsh": {
