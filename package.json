@@ -1,0 +1,57 @@
+{
+  "name": "@calye0414/dsh-siyuan-card-notes",
+  "version": "0.0.1",
+  "description": "Turn knowledge from chat into SiYuan child-document cards. Set a default storage area on the plugin page, or name a destination document in chat.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "caLye0414",
+  "homepage": "https://github.com/caLye0414/dsh-siyuan-card-notes#readme",
+  "bugs": {
+    "url": "https://github.com/caLye0414/dsh-siyuan-card-notes/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/caLye0414/dsh-siyuan-card-notes.git"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "docs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.5"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "validate": "node scripts/validate.mjs",
+    "build:release": "node scripts/build-release.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}
