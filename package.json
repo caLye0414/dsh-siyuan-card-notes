@@ -1,6 +1,6 @@
 {
   "name": "@calye0414/dsh-siyuan-card-notes",
-  "version": "0.1.0-1",
+  "version": "0.1.0-2",
   "description": "Turn knowledge from chat into SiYuan child-document cards and evidence-backed excerpts. Set a default storage area, template titles, attach native tags and custom properties, revise a confirmed block, and undo the latest plugin write.",
   "type": "module",
   "license": "MIT",
@@ -45,7 +45,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.4.0-rc.1"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",

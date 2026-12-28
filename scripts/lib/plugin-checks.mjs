@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
  * The DSH version whose bundle conventions this starter was written against.
  * A generated plugin may update this when it adopts newer DSH APIs.
  */
-export const DSH_REFERENCE_VERSION = '0.3.0-rc.5';
+export const DSH_REFERENCE_VERSION = '0.4.0-rc.1';
 
 // Build metadata (`+...`) is intentionally excluded: release tags use the
 // same version string and must remain safe in Git refs and release URLs.

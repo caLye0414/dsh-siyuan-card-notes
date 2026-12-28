@@ -2,6 +2,21 @@
 
 本文件记录插件的所有公开版本。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.0-2] - 2026-12-28
+
+### 修复
+
+- **修复与 DSH 0.4.0-rc.1 的兼容性**：将 `package.json` 的 `engines.dsh` 从 `^0.3.0-rc.5` 更新为 `^0.4.0-rc.1`。旧范围按 SemVer 只覆盖 DSH 0.3.x，DSH 0.4.0-rc.1 启动时会以 `incompatible-version` 拒绝加载本插件；这不是思源内核或插件业务逻辑不兼容。DSH 0.3.x 用户请继续使用 `0.1.0-1` 或 `0.0.1`。
+- 核对 DSH 0.4 升级指南（`v0.4.0-alpha.1`、`v0.4.0-alpha.2`、`v0.4.0-alpha.3`）：没有涉及本插件使用的工具注册、`webServer` 路由、`plugins.bundle.config` 插槽、locale 或 Client ModuleLoader 的破坏性变更；本次不修改插件功能逻辑。
+- 发布校验参考 DSH 版本更新为 `0.4.0-rc.1`；同步 README、使用指南、单元测试中的兼容声明。旧版本 `v0.0.1` 与 `v0.1.0-1` 的标签、Release 与 npm 版本保持不可变。
+
+### 验证
+
+- 149 项 Node.js 单元测试通过（假思源、临时目录与临时 HTTP server）。
+- 在 DSH 0.4.0-rc.1 桌面版中实际安装本仓库 `0.1.0-2`：插件管理器报告 `include:dsh-siyuan-card-notes` 为 `enabled: true, fiberPhase: active`；`Tool.listTools` 列出全部七个 `siyuan_notes_*` 工具；Client `plugins.bundle.config` 插槽出现占用项 `siyuan-card-notes`（`active: true`）。
+- 通过真实 DSH 工具调用验证：`siyuan_notes_check` 返回 `ok: true, connected: true, version: "3.9.1"`（默认区域《卡片笔记》解析成功）；`siyuan_notes_list_areas`（`limit: 3`）返回 `ok: true` 及默认区域与候选文档。本次验证未创建、修改或删除任何思源笔记，未输出 Token。
+- 尚未做：未在 DSH 界面中人工点选设置页表单的保存/清除 Token；该组操作沿用原有实现并由单元测试覆盖。
+
 ## [0.1.0-1] - 2026-12-28
 
 本次为向后兼容的增量开发，先以**预览版 `0.1.0-1`** 发布供验收：npm 使用 `next` 标签，GitHub 发布 `v0.1.0-1` Prerelease；稳定版 `latest`/Latest Release 仍保持 `0.0.1`。验收确认后再发布正式版 `0.1.0`（npm `latest` + GitHub Latest Release）。

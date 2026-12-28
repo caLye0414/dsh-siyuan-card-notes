@@ -37,7 +37,7 @@ test('package.json is a well-formed ESM DSH bundle manifest', () => {
   assert.equal(pkg.name, '@calye0414/dsh-siyuan-card-notes')
   assert.equal(typeof pkg.version, 'string')
   assert.match(pkg.version, /^\d+\.\d+\.\d+/)
-  assert.equal(pkg.engines?.dsh, '^0.3.0-rc.5')
+  assert.equal(pkg.engines?.dsh, '^0.4.0-rc.1')
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
   assert.equal(pkg.dsh?.client?.platform, 'web')
   assert.ok(Array.isArray(pkg.dsh?.client?.inject))
