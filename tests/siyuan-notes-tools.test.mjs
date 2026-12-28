@@ -46,10 +46,11 @@ function setup(options = {}) {
 
 const expectedParent = { id: IDS.parent, title: '收集箱', hpath: '/收集箱', notebook: '知识库', notebook_id: NOTEBOOK.id }
 
-test('createSiYuanNotesTools exposes the three model tools with closed object schemas and JSON render', () => {
+test('createSiYuanNotesTools exposes all seven model tools with closed object schemas and JSON render', () => {
   const tools = createSiYuanNotesTools({})
   assert.deepEqual(tools.map((tool) => tool.name), [
     'siyuan_notes_list_areas', 'siyuan_notes_save_card', 'siyuan_notes_check',
+    'siyuan_notes_save_excerpt', 'siyuan_notes_plan_update', 'siyuan_notes_apply_update', 'siyuan_notes_undo_last',
   ])
   const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
 
@@ -63,12 +64,32 @@ test('createSiYuanNotesTools exposes the three model tools with closed object sc
   const save = byName.siyuan_notes_save_card
   assert.equal(save.parameters.additionalProperties, false)
   assert.deepEqual(save.parameters.required, ['title', 'markdown'])
-  assert.deepEqual(Object.keys(save.parameters.properties).sort(), ['destination', 'markdown', 'title'])
+  assert.deepEqual(Object.keys(save.parameters.properties).sort(), ['destination', 'markdown', 'properties', 'source', 'tags', 'title'])
   for (const field of ['title', 'markdown', 'destination']) {
     assert.equal(save.parameters.properties[field].type, 'string')
   }
+  assert.equal(save.parameters.properties.tags.type, 'array')
+  assert.equal(save.parameters.properties.properties.type, 'object')
+  assert.equal(save.parameters.properties.source.type, 'object')
   assert.equal(save.description.includes('同名'), true)
   assert.equal(save.description.includes('只新建子文档') || save.description.includes('新建一篇子文档'), true)
+
+  const excerpt = byName.siyuan_notes_save_excerpt
+  assert.equal(excerpt.parameters.additionalProperties, false)
+  assert.deepEqual(excerpt.parameters.required, ['title', 'excerpt'])
+  assert.deepEqual(Object.keys(excerpt.parameters.properties).sort(), ['annotation', 'destination', 'excerpt', 'properties', 'source', 'tags', 'title'])
+
+  const plan = byName.siyuan_notes_plan_update
+  assert.deepEqual(plan.parameters.required, ['card', 'action'])
+  assert.deepEqual(plan.parameters.properties.action.enum, ['append', 'replace'])
+
+  const apply = byName.siyuan_notes_apply_update
+  assert.deepEqual(apply.parameters.required, ['plan_id', 'confirmed'])
+  assert.equal(apply.parameters.properties.confirmed.type, 'boolean')
+
+  const undo = byName.siyuan_notes_undo_last
+  assert.deepEqual(undo.parameters.properties, {})
+  assert.equal(undo.parameters.additionalProperties, false)
 
   const check = byName.siyuan_notes_check
   assert.equal(check.parameters.type, 'object')

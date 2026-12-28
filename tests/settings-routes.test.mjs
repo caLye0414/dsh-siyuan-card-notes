@@ -4,11 +4,16 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { ConfigStore } from '../lib/config-store.js'
+import { DEFAULT_TITLE_TEMPLATE, DEFAULT_VOCABULARY } from '../lib/card-options.js'
 import { SiYuanError } from '../lib/siyuan-client.js'
 import { API_BASE, REQUIRED_HEADER, createSettingsHandler } from '../lib/settings-routes.js'
 import { httpRequest, startHttpServer } from './helpers/http.mjs'
 
 const OWNER = Object.freeze({ principal: { kind: 'owner' } })
+const CARD_DEFAULTS = () => ({
+  titleTemplate: DEFAULT_TITLE_TEMPLATE,
+  vocabulary: structuredClone(DEFAULT_VOCABULARY),
+})
 const SECRET = 'super-secret-token-XYZ'
 const CHECK_AREA = Object.freeze({
   id: '20260101000000-parent1', title: '收集箱', hpath: '/收集箱', notebook: '知识库', notebook_id: 'nb-open',
@@ -83,7 +88,7 @@ test('non-owner peers are rejected with 403 before any action runs or config cha
     }
   }
   assert.equal(fs.existsSync(path.join(env.dataDir, 'config.json')), false)
-  assert.deepEqual(env.store.getConfig(), { baseUrl: 'http://127.0.0.1:6806', apiToken: '', defaultDestination: '' })
+  assert.deepEqual(env.store.getConfig(), { baseUrl: 'http://127.0.0.1:6806', apiToken: '', defaultDestination: '', ...CARD_DEFAULTS() })
   assert.equal(env.check.calls.length, 0)
 
   env.setPeer(OWNER)
@@ -205,11 +210,12 @@ test('config/get returns only the safe summary and never the stored token', asyn
     config: {
       baseUrl: 'http://127.0.0.1:6806',
       defaultDestination: '收集箱',
+      ...CARD_DEFAULTS(),
       hasToken: true,
       configPath: env.store.filePath,
     },
   })
-  assert.deepEqual(Object.keys(res.json.config).sort(), ['baseUrl', 'configPath', 'defaultDestination', 'hasToken'])
+  assert.deepEqual(Object.keys(res.json.config).sort(), ['baseUrl', 'configPath', 'defaultDestination', 'hasToken', 'titleTemplate', 'vocabulary'])
 
   // An empty body and an ignored-JSON body are accepted for this read-only action.
   const empty = await env.send({ method: 'POST', path: pathFor('config/get'), headers: { [REQUIRED_HEADER]: '1' } })
@@ -251,12 +257,13 @@ test('config/save validates, normalizes, persists, and returns only the safe sum
     config: {
       baseUrl: 'http://127.0.0.1:6807',
       defaultDestination: '收集箱',
+      ...CARD_DEFAULTS(),
       hasToken: true,
       configPath: path.join(env.dataDir, 'config.json'),
     },
   })
   assert.deepEqual(env.store.getConfig(), {
-    baseUrl: 'http://127.0.0.1:6807', apiToken: 'token-via-route', defaultDestination: '收集箱',
+    baseUrl: 'http://127.0.0.1:6807', apiToken: 'token-via-route', defaultDestination: '收集箱', ...CARD_DEFAULTS(),
   })
   assert.deepEqual(new ConfigStore({ dataDir: env.dataDir }).getConfig(), env.store.getConfig())
   if (process.platform !== 'win32') {
@@ -327,6 +334,7 @@ test('config/save ignores unknown or read-only fields instead of letting them al
     config: {
       baseUrl: 'http://127.0.0.1:6806',
       defaultDestination: '仅改这里',
+      ...CARD_DEFAULTS(),
       hasToken: true,
       configPath: path.join(env.dataDir, 'config.json'),
     },
@@ -334,7 +342,7 @@ test('config/save ignores unknown or read-only fields instead of letting them al
   assert.equal(env.store.filePath, path.join(env.dataDir, 'config.json'))
   assert.equal(fs.existsSync('/tmp/attacker-chosen-path.json'), false)
   assert.deepEqual(env.store.getConfig(), {
-    baseUrl: 'http://127.0.0.1:6806', apiToken: 'keep-this-token', defaultDestination: '仅改这里',
+    baseUrl: 'http://127.0.0.1:6806', apiToken: 'keep-this-token', defaultDestination: '仅改这里', ...CARD_DEFAULTS(),
   })
 })
 
@@ -378,7 +386,7 @@ test('config/save rejects invalid values with 400 invalid_config and changes not
     assert.equal(res.text.includes('original-secret'), false, label)
     assert.equal(fs.readFileSync(filePath, 'utf8'), before, label)
     assert.deepEqual(env.store.getConfig(), {
-      baseUrl: 'http://127.0.0.1:6806', apiToken: 'original-secret', defaultDestination: '收集箱',
+      baseUrl: 'http://127.0.0.1:6806', apiToken: 'original-secret', defaultDestination: '收集箱', ...CARD_DEFAULTS(),
     }, label)
   }
 })
@@ -547,4 +555,39 @@ test('check failures do not echo or change the stored token', async (t) => {
   assert.equal(res.text.includes(SECRET), false)
   assert.equal(fs.readFileSync(env.store.filePath, 'utf8'), before)
   assert.equal(env.store.getConfig().apiToken, SECRET)
+})
+
+test('config/save persists and validates the A9 title template and configurable vocabulary', async (t) => {
+  const env = await createEnv(t)
+  const saved = await env.post('config/save', {
+    titleTemplate: ' {date} · {title} ',
+    vocabulary: { tags: ['读书'], properties: [{ key: 'rating', label: '评分', options: ['高', '低'] }] },
+  })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.json.ok, true)
+  assert.equal(saved.json.config.titleTemplate, '{date} · {title}')
+  assert.deepEqual(saved.json.config.vocabulary, { tags: ['读书'], properties: [{ key: 'rating', label: '评分', options: ['高', '低'] }] })
+  const readBack = await env.post('config/get', {})
+  assert.equal(readBack.json.config.titleTemplate, '{date} · {title}')
+  assert.deepEqual(readBack.json.config.vocabulary, saved.json.config.vocabulary)
+  // Omitting the fields later keeps their stored values.
+  await env.post('config/save', { defaultDestination: '新的默认区域' })
+  assert.equal(env.store.getConfig().titleTemplate, '{date} · {title}')
+  assert.deepEqual(env.store.getConfig().vocabulary.tags, ['读书'])
+
+  const fileBefore = fs.readFileSync(env.store.filePath, 'utf8')
+  for (const body of [
+    { titleTemplate: '{title}-{nope}' },
+    { titleTemplate: '' },
+    { titleTemplate: 42 },
+    { vocabulary: { tags: ['a,b'], properties: [] } },
+    { vocabulary: { tags: ['x'], properties: [{ key: 'sy-bad', label: 'x', options: ['a'] }] } },
+    { titleTemplate: '{date}-{title}', vocabulary: { tags: 'not-array' } },
+  ]) {
+    const res = await env.post('config/save', body)
+    assert.equal(res.status, 400, JSON.stringify(body))
+    assert.equal(res.json.ok, false)
+    assert.equal(res.json.error.code, 'invalid_config')
+    assert.equal(fs.readFileSync(env.store.filePath, 'utf8'), fileBefore)
+  }
 })

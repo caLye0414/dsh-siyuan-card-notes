@@ -105,7 +105,8 @@ test('files[] lists real entries and covers every runtime module and export', ()
   }
   const runtimeModules = [
     'index.js', 'client.js',
-    'lib/config-store.js', 'lib/siyuan-client.js', 'lib/siyuan-notes.js', 'lib/settings-routes.js',
+    'lib/card-options.js', 'lib/config-store.js', 'lib/notes-error.js', 'lib/operation-journal.js',
+    'lib/siyuan-client.js', 'lib/siyuan-notes.js', 'lib/settings-routes.js',
   ]
   for (const relative of runtimeModules) {
     assert.equal(isFile(relative), true, `${relative} is missing`)
@@ -120,7 +121,8 @@ test('files[] lists real entries and covers every runtime module and export', ()
 test('all production JavaScript files pass `node --check` as ESM', () => {
   const files = [
     'index.js', 'client.js',
-    'lib/config-store.js', 'lib/siyuan-client.js', 'lib/siyuan-notes.js', 'lib/settings-routes.js',
+    'lib/card-options.js', 'lib/config-store.js', 'lib/notes-error.js', 'lib/operation-journal.js',
+    'lib/siyuan-client.js', 'lib/siyuan-notes.js', 'lib/settings-routes.js',
   ]
   for (const relative of files) {
     const result = spawnSync(process.execPath, ['--check', path.join(root, relative)], {
@@ -132,7 +134,7 @@ test('all production JavaScript files pass `node --check` as ESM', () => {
   }
 })
 
-test('the host entry exports its contract and apply() registers three tools and one owner-only settings prefix', async () => {
+test('the host entry exports its contract and apply() registers seven tools and one owner-only settings prefix', async () => {
   const host = await import('../index.js')
   assert.equal(host.name, 'dsh-siyuan-card-notes')
   assert.deepEqual(host.inject, ['tools', 'webServer'])
@@ -157,6 +159,7 @@ test('the host entry exports its contract and apply() registers three tools and 
 
     assert.deepEqual(registeredTools.map((tool) => tool.name), [
       'siyuan_notes_list_areas', 'siyuan_notes_save_card', 'siyuan_notes_check',
+      'siyuan_notes_save_excerpt', 'siyuan_notes_plan_update', 'siyuan_notes_apply_update', 'siyuan_notes_undo_last',
     ])
     assert.equal(serverRegistrations.length, 1)
     const route = serverRegistrations[0]

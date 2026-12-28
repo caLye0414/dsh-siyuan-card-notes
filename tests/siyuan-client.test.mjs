@@ -262,3 +262,90 @@ test('constructor requires a getConfig function', () => {
   assert.throws(() => new SiYuanClient({ getConfig: 'nope' }), TypeError)
   assert.ok(new SiYuanClient({ getConfig: () => ({ baseUrl: BASE }) }) instanceof SiYuanClient)
 })
+
+test('block attribute methods use the SiYuan 3.9.1 attribute endpoints and normalize read results', async () => {
+  {
+    const { calls, fetchImpl } = fakeFetch(() => envelopeResponse({ code: 0, data: { tags: '摘录,想法', 'custom-type': '想法' } }))
+    const client = makeClient(fetchImpl)
+    assert.deepEqual(await client.getBlockAttrs('b1'), { tags: '摘录,想法', 'custom-type': '想法' })
+    assert.equal(calls[0].url, `${BASE}/api/attr/getBlockAttrs`)
+    assert.deepEqual(calls[0].body, { id: 'b1' })
+  }
+  for (const data of [null, [], 'text', 42]) {
+    const client = makeClient(fakeFetch(() => envelopeResponse({ code: 0, data })).fetchImpl)
+    assert.deepEqual(await client.getBlockAttrs('b1'), {})
+  }
+  {
+    const attrs = { tags: '摘录', 'custom-type': '想法' }
+    const { calls, fetchImpl } = fakeFetch(() => envelopeResponse({ code: 0, data: null }))
+    const client = makeClient(fetchImpl)
+    assert.equal(await client.setBlockAttrs('d1', attrs), null)
+    assert.equal(calls[0].url, `${BASE}/api/attr/setBlockAttrs`)
+    assert.deepEqual(calls[0].body, { id: 'd1', attrs })
+  }
+})
+
+test('card lookup methods read block info and hpath and expose safe fallbacks', async () => {
+  {
+    const info = { rootID: 'd1', rootTitle: '卡片', box: 'nb1', path: '/d1.sy', rootChildID: 'd1' }
+    const { calls, fetchImpl } = fakeFetch(() => envelopeResponse({ code: 0, data: info }))
+    const client = makeClient(fetchImpl)
+    assert.deepEqual(await client.getBlockInfo('d1'), info)
+    assert.equal(calls[0].url, `${BASE}/api/block/getBlockInfo`)
+    assert.deepEqual(calls[0].body, { id: 'd1' })
+  }
+  for (const data of [null, [], 'x']) {
+    const client = makeClient(fakeFetch(() => envelopeResponse({ code: 0, data })).fetchImpl)
+    assert.equal(await client.getBlockInfo('d1'), null)
+  }
+  {
+    const { calls, fetchImpl } = fakeFetch(() => envelopeResponse({ code: 0, data: '/收集箱/卡片' }))
+    const client = makeClient(fetchImpl)
+    assert.equal(await client.getHPathById('d1'), '/收集箱/卡片')
+    assert.equal(calls[0].url, `${BASE}/api/filetree/getHPathByID`)
+    assert.deepEqual(calls[0].body, { id: 'd1' })
+  }
+  for (const data of [null, {}, 42]) {
+    const client = makeClient(fakeFetch(() => envelopeResponse({ code: 0, data })).fetchImpl)
+    assert.equal(await client.getHPathById('d1'), '')
+  }
+})
+
+test('getChildBlocks returns normalized direct blocks and drops unusable rows', async () => {
+  const payload = [
+    { id: 'b1', type: 'NodeParagraph', subType: '', markdown: '正文', Content: 'ignored' },
+    { id: 'b2', type: 'NodeHeading', sub_type: 'h2', content: '标题', markdown: null },
+    { id: 42, markdown: 'bad' }, null, { type: 'NodeParagraph' },
+  ]
+  const { calls, fetchImpl } = fakeFetch(() => envelopeResponse({ code: 0, data: payload }))
+  const client = makeClient(fetchImpl)
+  assert.deepEqual(await client.getChildBlocks('d1'), [
+    { id: 'b1', type: 'NodeParagraph', subType: '', markdown: '正文' },
+    { id: 'b2', type: 'NodeHeading', subType: 'h2', markdown: '标题' },
+  ])
+  assert.equal(calls[0].url, `${BASE}/api/block/getChildBlocks`)
+  assert.deepEqual(calls[0].body, { id: 'd1' })
+  for (const data of [null, {}, 'x']) {
+    const odd = makeClient(fakeFetch(() => envelopeResponse({ code: 0, data })).fetchImpl)
+    assert.deepEqual(await odd.getChildBlocks('d1'), [])
+  }
+})
+
+test('appendBlock, updateBlock, deleteBlock and removeDocByID forward exact 3.9.1 payloads', async () => {
+  const { calls, fetchImpl } = fakeFetch(() => envelopeResponse({ code: 0, data: [] }))
+  const client = makeClient(fetchImpl)
+  const append = { parentID: 'd1', dataType: 'markdown', data: '补充' }
+  const update = { id: 'b1', dataType: 'markdown', data: '新内容' }
+  await client.appendBlock(append)
+  assert.equal(calls[0].url, `${BASE}/api/block/appendBlock`)
+  assert.deepEqual(calls[0].body, append)
+  await client.updateBlock(update)
+  assert.equal(calls[1].url, `${BASE}/api/block/updateBlock`)
+  assert.deepEqual(calls[1].body, update)
+  await client.deleteBlock('b1')
+  assert.equal(calls[2].url, `${BASE}/api/block/deleteBlock`)
+  assert.deepEqual(calls[2].body, { id: 'b1' })
+  await client.removeDocById('d1')
+  assert.equal(calls[3].url, `${BASE}/api/filetree/removeDocByID`)
+  assert.deepEqual(calls[3].body, { id: 'd1' })
+})

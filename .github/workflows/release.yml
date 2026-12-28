@@ -44,9 +44,15 @@ jobs:
             echo "Release $GITHUB_REF_NAME already exists. Bump to a new version instead of overwriting it." >&2
             exit 1
           fi
+          release_args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            release_args+=(--prerelease)
+          else
+            release_args+=(--latest)
+          fi
           gh release create "$GITHUB_REF_NAME" dist/release/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --latest \
+            "${release_args[@]}" \
             --title "$(cat dist/release-title.txt)" \
             --notes-file dist/release/RELEASE_NOTES.md

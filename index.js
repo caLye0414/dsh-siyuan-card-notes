@@ -1,5 +1,6 @@
-/** Host half of 思源卡片笔记: three model tools plus the settings-page routes. */
+/** Host half of 思源卡片笔记: seven model tools plus the settings-page routes. */
 import { ConfigStore } from './lib/config-store.js'
+import { OperationJournal } from './lib/operation-journal.js'
 import { SiYuanClient } from './lib/siyuan-client.js'
 import { SiYuanNotes, createSiYuanNotesTools } from './lib/siyuan-notes.js'
 import { API_BASE, createSettingsHandler } from './lib/settings-routes.js'
@@ -13,7 +14,8 @@ export function apply(ctx) {
   const store = new ConfigStore()
   const getConfig = () => store.getConfig()
   const client = new SiYuanClient({ getConfig })
-  const notes = new SiYuanNotes({ client, getConfig })
+  const journal = new OperationJournal({ dataDir: store.dataDir })
+  const notes = new SiYuanNotes({ client, getConfig, journal })
   const tools = createSiYuanNotesTools(notes)
 
   ctx.effect(() => {

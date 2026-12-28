@@ -1,7 +1,7 @@
 {
   "name": "@calye0414/dsh-siyuan-card-notes",
-  "version": "0.0.1",
-  "description": "Turn knowledge from chat into SiYuan child-document cards. Set a default storage area on the plugin page, or name a destination document in chat.",
+  "version": "0.1.0-1",
+  "description": "Turn knowledge from chat into SiYuan child-document cards and evidence-backed excerpts. Set a default storage area, template titles, attach native tags and custom properties, revise a confirmed block, and undo the latest plugin write.",
   "type": "module",
   "license": "MIT",
   "author": "caLye0414",

@@ -23,6 +23,9 @@ window.__ModuleLoader__.load({
       defaultLabel: '默认存放区域',
       defaultHint: '可不填。填父文档的完整标题（须唯一）、以 / 开头的 hpath，或完整文档 ID（思源中右键文档可复制 ID）。同名时请填 ID。',
       defaultPlaceholder: '例如：卡片笔记',
+      titleTemplateLabel: '卡片标题模板',
+      titleTemplateHint: '仅用于新建卡片，不会重命名已有卡片。可用占位符：{title} 原始标题、{date} 本地日期、{time} 本地时间、{source} 来源标题、{type} 卡片类型。默认 {title} 保持原标题不变。',
+      titleTemplatePlaceholder: '{title}',
       baseUrlLabel: '思源 API 地址',
       baseUrlHint: '通常是 http://127.0.0.1:6806（思源 → 设置 → 关于 → API）。',
       tokenLabel: 'API Token（可选）',
@@ -69,6 +72,9 @@ window.__ModuleLoader__.load({
       defaultLabel: 'Default storage area',
       defaultHint: 'Optional. Use the parent document’s exact, unique title; an hpath starting with /; or the full document ID (right-click a document in SiYuan to copy it). If titles repeat, use the ID.',
       defaultPlaceholder: 'e.g. 卡片笔记',
+      titleTemplateLabel: 'Card title template',
+      titleTemplateHint: 'Used only for new cards; existing cards are never renamed. Placeholders: {title} original title, {date} local date, {time} local time, {source} source title, {type} card type. The default {title} keeps the original title.',
+      titleTemplatePlaceholder: '{title}',
       baseUrlLabel: 'SiYuan API URL',
       baseUrlHint: 'Usually http://127.0.0.1:6806 (SiYuan → Settings → About → API).',
       tokenLabel: 'API token (optional)',
@@ -275,6 +281,7 @@ window.__ModuleLoader__.load({
       const [apiToken, setApiToken] = useState('')
       const [hasToken, setHasToken] = useState(false)
       const [defaultDestination, setDefaultDestination] = useState('')
+      const [titleTemplate, setTitleTemplate] = useState('{title}')
       const [saving, setSaving] = useState(false)
       const [checking, setChecking] = useState(false)
       const [clearing, setClearing] = useState(false)
@@ -296,6 +303,7 @@ window.__ModuleLoader__.load({
           const config = data.config || {}
           setBaseUrl(config.baseUrl || 'http://127.0.0.1:6806')
           setDefaultDestination(config.defaultDestination || '')
+          setTitleTemplate(config.titleTemplate || '{title}')
           setHasToken(config.hasToken === true)
           setApiToken('')
           setPhase('ready')
@@ -329,6 +337,7 @@ window.__ModuleLoader__.load({
           const payload = {
             baseUrl: baseUrl.trim(),
             defaultDestination: defaultDestination.trim(),
+            titleTemplate: titleTemplate.trim(),
           }
           if (apiToken.trim().length > 0) payload.apiToken = apiToken.trim()
           saved = await post('config/save', payload)
@@ -347,6 +356,7 @@ window.__ModuleLoader__.load({
           const config = saved.config || {}
           setBaseUrl(config.baseUrl || '')
           setDefaultDestination(config.defaultDestination || '')
+          setTitleTemplate(config.titleTemplate || '{title}')
           setHasToken(config.hasToken === true)
           setApiToken('')
         }
@@ -463,6 +473,16 @@ window.__ModuleLoader__.load({
               value: baseUrl,
               onChange: (value) => { setBaseUrl(value); setNotice(null) },
               placeholder: 'http://127.0.0.1:6806',
+              disabled,
+            }),
+            h(Field, {
+              id: 'siyuan-notes-title-template',
+              hintId: 'siyuan-notes-title-template-hint',
+              label: t('titleTemplateLabel'),
+              hint: t('titleTemplateHint'),
+              value: titleTemplate,
+              onChange: (value) => { setTitleTemplate(value); setNotice(null) },
+              placeholder: t('titleTemplatePlaceholder'),
               disabled,
             }),
             h(Field, {

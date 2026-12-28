@@ -11,6 +11,12 @@ import {
   normalizeBaseUrl,
   resolveDshHome,
 } from '../lib/config-store.js'
+import { DEFAULT_TITLE_TEMPLATE, DEFAULT_VOCABULARY } from '../lib/card-options.js'
+
+const CARD_DEFAULTS = () => ({
+  titleTemplate: DEFAULT_TITLE_TEMPLATE,
+  vocabulary: structuredClone(DEFAULT_VOCABULARY),
+})
 
 let root
 let dataDir
@@ -40,16 +46,19 @@ test('missing config file yields defaults without creating any file', () => {
     baseUrl: 'http://127.0.0.1:6806',
     apiToken: '',
     defaultDestination: '',
+    ...CARD_DEFAULTS(),
   })
   assert.deepEqual(DEFAULT_CONFIG, {
     baseUrl: DEFAULT_BASE_URL,
     apiToken: '',
     defaultDestination: '',
+    ...CARD_DEFAULTS(),
   })
   assert.equal(Object.isFrozen(DEFAULT_CONFIG), true)
   assert.deepEqual(store.getSummary(), {
     baseUrl: 'http://127.0.0.1:6806',
     defaultDestination: '',
+    ...CARD_DEFAULTS(),
     hasToken: false,
     configPath: path.join(dataDir, 'config.json'),
   })
@@ -76,6 +85,7 @@ test('update normalizes values, persists atomically, and fixes owner-only permis
   assert.deepEqual(summary, {
     baseUrl: 'http://127.0.0.1:6807',
     defaultDestination: '收集箱',
+    ...CARD_DEFAULTS(),
     hasToken: true,
     configPath: path.join(dataDir, 'config.json'),
   })
@@ -88,6 +98,7 @@ test('update normalizes values, persists atomically, and fixes owner-only permis
     baseUrl: 'http://127.0.0.1:6807',
     apiToken: 'secret-token',
     defaultDestination: '收集箱',
+    ...CARD_DEFAULTS(),
   })
   // No temporary file is left behind by the write+rename.
   assert.deepEqual(fs.readdirSync(dataDir), ['config.json'])
@@ -109,12 +120,14 @@ test('a fresh update persists and a later partial update keeps untouched values'
     baseUrl: 'https://notes.example.com/siyuan',
     apiToken: 'token-1',
     defaultDestination: '项目/收集',
+    ...CARD_DEFAULTS(),
   })
   store.update({ baseUrl: 'http://127.0.0.1:6806/' })
   assert.deepEqual(store.getConfig(), {
     baseUrl: 'http://127.0.0.1:6806',
     apiToken: 'token-1',
     defaultDestination: '项目/收集',
+    ...CARD_DEFAULTS(),
   })
   assert.deepEqual(new ConfigStore({ dataDir }).getConfig(), store.getConfig())
 })
@@ -188,6 +201,7 @@ test('a rejected update leaves memory, disk, and token untouched', () => {
     baseUrl: 'http://127.0.0.1:6806',
     apiToken: 'keep-me',
     defaultDestination: '收集箱',
+    ...CARD_DEFAULTS(),
   })
   assert.equal(fs.readFileSync(filePath, 'utf8'), before)
 
@@ -216,6 +230,7 @@ test('load rejects corrupt or non-object config files but tolerates unknown keys
     baseUrl: 'http://127.0.0.1:6806',
     apiToken: 'stored-token',
     defaultDestination: '收集箱',
+    ...CARD_DEFAULTS(),
   })
 })
 
@@ -235,4 +250,63 @@ test('empty object config loads as defaults and DSH_HOME selects the default dat
     if (previous === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previous
   }
+})
+
+test('title template and vocabulary are persisted, normalized, and reloaded', () => {
+  const vocabulary = {
+    tags: ['读书', '待办'],
+    properties: [{ key: 'rating', label: '评分', options: ['高', '中', '低'] }],
+  }
+  const summary = store.update({ titleTemplate: '  {date}-{type}：{title}  ', vocabulary })
+  assert.equal(summary.titleTemplate, '{date}-{type}：{title}')
+  assert.deepEqual(summary.vocabulary, vocabulary)
+  assert.deepEqual(new ConfigStore({ dataDir }).getSummary().vocabulary, vocabulary)
+  assert.equal(new ConfigStore({ dataDir }).getConfig().titleTemplate, '{date}-{type}：{title}')
+  const onDisk = JSON.parse(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8'))
+  assert.equal(onDisk.titleTemplate, '{date}-{type}：{title}')
+  assert.deepEqual(onDisk.vocabulary, vocabulary)
+  // A later partial update keeps both card-policy settings.
+  store.update({ defaultDestination: '新区域' })
+  assert.equal(store.getConfig().titleTemplate, '{date}-{type}：{title}')
+  assert.deepEqual(store.getConfig().vocabulary, vocabulary)
+})
+
+test('invalid title templates and vocabularies are rejected atomically', () => {
+  store.update({ titleTemplate: '{date}-{title}', vocabulary: { tags: ['读书'], properties: [] } })
+  const before = fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8')
+  for (const input of [
+    { titleTemplate: '{title}-{unknown}' },
+    { titleTemplate: '{title' },
+    { titleTemplate: '' },
+    { titleTemplate: 42 },
+    { vocabulary: { tags: ['重复', '重复'], properties: [] } },
+    { vocabulary: { tags: ['a,b'], properties: [] } },
+    { vocabulary: { tags: ['x'], properties: [{ key: 'bad_key', label: '坏字段', options: ['a'] }] } },
+    { vocabulary: { tags: ['x'], properties: [{ key: 'title', label: '标题', format: 'text' }] } },
+    { vocabulary: { tags: ['x'], properties: [], reserved: true } },
+    { titleTemplate: '{date}-{title}', vocabulary: { tags: [42], properties: [] } },
+  ]) {
+    assert.throws(() => store.update(input), (error) => isValidationError(error), JSON.stringify(input))
+    assert.equal(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8'), before)
+    assert.equal(store.getConfig().titleTemplate, '{date}-{title}')
+    assert.deepEqual(store.getConfig().vocabulary, { tags: ['读书'], properties: [] })
+  }
+})
+
+test('legacy config files load new defaults without migration and return defensive vocabulary copies', () => {
+  fs.mkdirSync(dataDir, { recursive: true })
+  const filePath = path.join(dataDir, 'config.json')
+  const legacy = JSON.stringify({ baseUrl: 'http://127.0.0.1:6806', apiToken: 'legacy-token', defaultDestination: '旧区域' })
+  fs.writeFileSync(filePath, legacy)
+  const loaded = new ConfigStore({ dataDir })
+  assert.deepEqual(loaded.getConfig(), {
+    baseUrl: 'http://127.0.0.1:6806', apiToken: 'legacy-token', defaultDestination: '旧区域', ...CARD_DEFAULTS(),
+  })
+  assert.equal(fs.readFileSync(filePath, 'utf8'), legacy, 'loading must not rewrite or migrate the old file')
+  const first = loaded.getConfig()
+  first.vocabulary.tags.push('tampered')
+  first.vocabulary.properties[0].options.push('tampered')
+  const second = loaded.getConfig()
+  assert.equal(second.vocabulary.tags.includes('tampered'), false)
+  assert.equal(second.vocabulary.properties[0].options.includes('tampered'), false)
 })
